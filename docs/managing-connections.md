@@ -43,6 +43,19 @@ to filter down to just connections with that tag; click it again to clear
 the filter. Both are included in export/import, so a shared server list
 keeps its organization when a teammate imports it.
 
+## Favorites
+
+Click the star in the top-right corner of a connection's preview
+screenshot to mark it as a favorite. The star fills in gold, and the
+connection is pinned to the top of the grid no matter which way the
+name sort is set. Click it again to unpin. Favorites are saved to your
+account, so they show up in any browser you sign in from. Search and
+tag filters still apply to favorites.
+
+Don't want the stars? Turn off **Show favorites** in Settings. That
+hides the stars and the pinning for your account only. Your favorites
+are kept and come back if you turn it on again.
+
 ## Bulk actions
 
 Click **☑️ Select** above the connections grid to reveal a checkbox on

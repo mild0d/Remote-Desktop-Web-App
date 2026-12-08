@@ -495,6 +495,20 @@ router.post('/:id/token', (req, res) => {
   }
 });
 
+// Toggles the favorite star on a connection card. Separate from PUT /:id so
+// a single click doesn't have to round-trip the whole connection form.
+router.post('/:id/favorite', (req, res) => {
+  const list = loadAll();
+  const conn = list.find(
+    (c) => c.id === Number(req.params.id) && c.user_id === req.session.userId
+  );
+  if (!conn) return res.status(404).json({ error: 'Not found' });
+
+  conn.favorite = Boolean((req.body || {}).favorite);
+  saveAll(list);
+  res.json({ ok: true, favorite: conn.favorite });
+});
+
 // Cached "last seen" desktop screenshot, captured client-side while
 // connected and uploaded here. Not a live preview - just whatever the
 // screen looked like the last time this connection's tab captured one.

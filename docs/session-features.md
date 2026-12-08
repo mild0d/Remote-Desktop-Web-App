@@ -75,6 +75,26 @@ the remaining session at full width.
   drive from inside a session shows up there for download. Each user has
   their own private folder — nothing is shared between accounts.
 
+## Phones and tablets
+
+The app works on phones and tablets, including full remote control.
+Two extra buttons appear in the session toolbar on touch devices:
+
+- **Keyboard** brings up your device's keyboard, plus a row of keys
+  phones don't have: Esc, Tab, Ctrl, Alt, Windows, arrows, Home, End,
+  and Del. Ctrl, Alt and Windows latch: tap Ctrl, then type C, to send
+  Ctrl+C. The chevron at the end of the row hides it all again.
+- **Tap mode / Trackpad mode** switches how your finger drives the
+  mouse (remembered on that device):
+  - *Tap mode* (default): tap = click, long-press = right-click,
+    tap-then-drag = drag, two fingers = scroll.
+  - *Trackpad mode*: drag to move the cursor like a laptop touchpad,
+    tap = click, two-finger tap = right-click, two-finger drag = scroll.
+    Better for small targets.
+
+Rotating the device resizes the remote desktop to match. On iPhone the
+Fullscreen button is hidden because Safari doesn't support it there.
+
 ## Themes
 
 **⚙️ Settings → Appearance** has a theme dropdown: Dark (the original

@@ -19,6 +19,7 @@
   })();
 </script>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>RDP Web App</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg" />
 <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css" />
@@ -239,6 +240,14 @@
     background: rgba(0, 0, 0, 0.55); border-radius: 4px; padding: 4px;
   }
   #rows.select-mode .select-checkbox-wrap { display: block; }
+  .favorite-star {
+    position: absolute; top: 8px; right: 8px; z-index: 1; /* below .sticky-toolbar (z-index 2) so it scrolls under it */
+    background: rgba(0, 0, 0, 0.55); border: none; border-radius: 4px;
+    padding: 2px 6px; line-height: 1; font-size: 1.1rem;
+    color: #fff; cursor: pointer;
+  }
+  .favorite-star:hover { background: rgba(0, 0, 0, 0.75); }
+  .favorite-star.is-favorite { color: #ffc107; }
   #rows.select-mode .card { outline: 2px solid transparent; }
   #rows.select-mode .card.selected { outline-color: var(--bs-primary); }
 
@@ -581,6 +590,86 @@
   [data-theme^="fluent-"] *::-webkit-scrollbar { width: 10px; height: 10px; }
   [data-theme^="fluent-"] *::-webkit-scrollbar-thumb { background: var(--fl-control-border-strong); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
   [data-theme^="fluent-"] *::-webkit-scrollbar-track { background: transparent; }
+
+  /* ---- Responsive layout: phones, tablets, and odd window sizes ----
+     --app-h is the usable page height (dvh where supported, so mobile
+     browser toolbars don't push content off-screen). --tabbar-h is the
+     tab bar's real height, measured in JS since it wraps onto a second
+     row on narrow screens while a session is open. */
+  :root { --app-h: 100vh; --tabbar-h: 42px; }
+  @supports (height: 100dvh) { :root { --app-h: 100dvh; } }
+  #tab-bar { height: auto; min-height: 42px; }
+  body { overflow-x: hidden; } /* nothing should ever widen the page past the screen on phones */
+  .session-pane { height: calc(var(--app-h) - var(--tabbar-h) - var(--kb-inset, 0px)); }
+  .session-pane:fullscreen { height: 100vh; }
+  #list-view { display: flex; flex-direction: column; height: calc(var(--app-h) - var(--tabbar-h)); }
+  #list-view > main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #grid-scroll-container { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  #search-input { flex: 1 1 auto; min-width: 120px; max-width: 260px; }
+  #whoami { max-width: 28vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+
+  /* Buttons collapse to icon-only as space runs out (labels stay as
+     tooltips via title). Session controls collapse earliest since there
+     are the most of them sharing a row with the open tabs. */
+  @media (max-width: 1199.98px) { #session-controls .btn-label { display: none; } #session-controls .btn i { margin-right: 0 !important; } }
+  @media (max-width: 767.98px) {
+    #tab-bar { flex-wrap: wrap; }
+    #tabs-list { flex: 1 1 100%; min-height: 42px; }
+    #session-controls { flex: 1 1 100%; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--bs-border-color); overflow-x: auto; }
+    #active-status { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+  @media (max-width: 575.98px) {
+    /* Status text becomes a colored dot (full text on hover/long-press via title) */
+    #active-status { font-size: 0; flex: 0 0 auto; }
+    #active-status::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  }
+  @media (max-width: 767.98px) {
+    header .btn-label, .sticky-toolbar .btn-label { display: none; }
+    header .btn i, .sticky-toolbar .btn i { margin-right: 0 !important; }
+    header h1 { font-size: 1rem; }
+    header { padding: 0.75rem !important; }
+    header > div { gap: 0.5rem !important; }
+    /* Split view stacks top/bottom instead of side by side */
+    #sessions-container.split-mode { flex-direction: column; }
+    .session-pane.split-pane { height: calc((var(--app-h) - var(--tabbar-h)) / 2); flex: 0 0 auto; }
+    .session-pane.split-pane:first-child { border-right: none; border-bottom: 1px solid var(--bs-border-color); }
+  }
+  @media (max-width: 575.98px) {
+    main.container-fluid { padding-top: 0.75rem !important; padding-bottom: 0 !important; }
+    #search-input { max-width: none; }
+    .sticky-toolbar > .d-flex > div:first-child { flex: 1 1 100%; }
+    /* Dialogs become full-screen sheets on phones */
+    .app-overlay { padding: 0; align-items: stretch; }
+    .app-overlay > .card { width: 100% !important; max-width: 100% !important; max-height: var(--app-h); border-radius: 0; }
+    .app-overlay > .card > .card-body { min-height: 0; } /* lets the sheet's body scroll inside it */
+  }
+
+  /* Finger-sized targets on touch screens, and no sticky hover-lift. */
+  @media (pointer: coarse) {
+    .btn-sm { min-height: 38px; min-width: 38px; display: inline-flex; align-items: center; justify-content: center; }
+    .tab-btn { min-height: 42px; }
+    .tab-close { width: 28px; height: 28px; }
+    .favorite-star { padding: 6px 9px; }
+    .card-dropdown-style button { padding: 12px 16px; font-size: 15px; }
+  }
+  @media (hover: none) { #rows .card:hover { transform: none; box-shadow: none; } }
+
+  /* Touch: the remote desktop gets every gesture, the browser none (no
+     page scroll/zoom while working inside a session). */
+  .display-area { touch-action: none; }
+  /* Special-keys row shown under the session while the phone keyboard
+     is in use. */
+  .mobile-keys {
+    display: none; flex: 0 0 auto; gap: 4px; padding: 4px 6px; overflow-x: auto;
+    background: var(--bs-tertiary-bg); border-top: 1px solid var(--bs-border-color);
+  }
+  #sessions-container.mobile-keys-on .mobile-keys { display: flex; }
+  .mobile-keys .btn { flex: 0 0 auto; min-width: 44px; min-height: 36px; font-size: 13px; padding: 4px 8px; }
+  .mobile-keys .btn.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+  #mobile-keyboard-input {
+    position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0;
+    border: 0; padding: 0; resize: none; font-size: 16px; /* 16px stops iOS zooming the page on focus */
+  }
 </style>
 </head>
 <body>
@@ -588,6 +677,7 @@
 <!-- Dedicated element kept as a secondary fallback for native paste events
      (e.g. right-click > Paste). The primary mechanism is the document-level
      Ctrl+V handler below, which doesn't depend on this having focus. -->
+<textarea id="mobile-keyboard-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-hidden="true"></textarea>
 <textarea id="clipboard-sink" style="position:fixed; top:-9999px; left:-9999px; width:1px; height:1px; opacity:0;"></textarea>
 
 <div id="tab-bar">
@@ -596,13 +686,15 @@
   </div>
   <div id="session-controls">
     <span id="active-status">Connecting…</span>
-    <button class="btn btn-outline-light btn-sm" id="screenshot-btn"><i class="bi bi-camera me-1"></i>Screenshot</button>
-    <button class="btn btn-outline-light btn-sm" id="ctrl-alt-del-btn" title="Send Ctrl+Alt+Del to the remote session"><i class="bi bi-keyboard me-1"></i>Ctrl+Alt+Del</button>
-    <button class="btn btn-outline-light btn-sm" id="fullscreen-btn" title="Enter fullscreen"><i class="bi bi-arrows-fullscreen me-1"></i>Fullscreen</button>
-    <button class="btn btn-outline-light btn-sm" id="files-btn"><i class="bi bi-folder2-open me-1"></i>Files</button>
-    <button class="btn btn-outline-light btn-sm d-none" id="exit-split-btn" title="Return to single-session view">⊟ Exit split</button>
-    <button class="btn btn-outline-light btn-sm" id="shared-back-btn">← Back to list</button>
-    <button class="btn btn-danger btn-sm" id="shared-disconnect-btn">Disconnect</button>
+    <button class="btn btn-outline-light btn-sm d-none touch-only" id="keyboard-btn" title="Show keyboard"><i class="bi bi-keyboard me-1"></i><span class="btn-label">Keyboard</span></button>
+    <button class="btn btn-outline-light btn-sm d-none touch-only" id="touch-mode-btn" title="Touch mode"><i class="bi bi-hand-index me-1"></i><span class="btn-label">Tap mode</span></button>
+    <button class="btn btn-outline-light btn-sm" id="screenshot-btn" title="Screenshot"><i class="bi bi-camera me-1"></i><span class="btn-label">Screenshot</span></button>
+    <button class="btn btn-outline-light btn-sm" id="ctrl-alt-del-btn" title="Send Ctrl+Alt+Del to the remote session"><i class="bi bi-command me-1"></i><span class="btn-label">Ctrl+Alt+Del</span></button>
+    <button class="btn btn-outline-light btn-sm" id="fullscreen-btn" title="Enter fullscreen"><i class="bi bi-arrows-fullscreen me-1"></i><span class="btn-label">Fullscreen</span></button>
+    <button class="btn btn-outline-light btn-sm" id="files-btn" title="Shared files"><i class="bi bi-folder2-open me-1"></i><span class="btn-label">Files</span></button>
+    <button class="btn btn-outline-light btn-sm d-none" id="exit-split-btn" title="Return to single-session view"><i class="bi bi-layout-split me-1"></i><span class="btn-label">Exit split</span></button>
+    <button class="btn btn-outline-light btn-sm" id="shared-back-btn" title="Back to list"><i class="bi bi-grid-3x3-gap me-1"></i><span class="btn-label">Back to list</span></button>
+    <button class="btn btn-danger btn-sm" id="shared-disconnect-btn" title="Disconnect"><i class="bi bi-x-circle me-1"></i><span class="btn-label">Disconnect</span></button>
   </div>
 </div>
 
@@ -617,29 +709,29 @@
 </div>
 
 <div id="list-view">
-  <header class="d-flex justify-content-between align-items-center p-3 border-bottom">
-    <h1 class="h5 mb-0">RDP Connections</h1>
-    <div class="d-flex align-items-center gap-3">
+  <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
+    <h1 class="h5 mb-0 text-nowrap">RDP Connections</h1>
+    <div class="d-flex align-items-center gap-3 ms-auto">
       <span id="whoami" class="small" style="cursor:pointer; text-decoration:underline dotted;" title="Change password"></span>
-      <button class="btn btn-outline-light btn-sm" id="settings-btn" title="Default RDP credentials"><i class="bi bi-gear me-1"></i>Settings</button>
-      <button class="btn btn-outline-light btn-sm" id="twofa-settings-btn" title="Two-factor authentication"><i class="bi bi-shield-lock me-1"></i>2FA</button>
-      <button class="btn btn-outline-light btn-sm d-none" id="admin-btn" title="Admin panel"><i class="bi bi-shield-check me-1"></i>Admin</button>
-      <button class="btn btn-outline-light btn-sm" id="logout-btn">Log out</button>
+      <button class="btn btn-outline-light btn-sm" id="settings-btn" title="Default RDP credentials"><i class="bi bi-gear me-1"></i><span class="btn-label">Settings</span></button>
+      <button class="btn btn-outline-light btn-sm" id="twofa-settings-btn" title="Two-factor authentication"><i class="bi bi-shield-lock me-1"></i><span class="btn-label">2FA</span></button>
+      <button class="btn btn-outline-light btn-sm d-none" id="admin-btn" title="Admin panel"><i class="bi bi-shield-check me-1"></i><span class="btn-label">Admin</span></button>
+      <button class="btn btn-outline-light btn-sm" id="logout-btn" title="Log out"><i class="bi bi-box-arrow-right me-1"></i><span class="btn-label">Log out</span></button>
     </div>
   </header>
   <main class="container-fluid py-4" style="max-width: 1400px;">
-    <div id="grid-scroll-container" style="max-height: calc(100vh - 140px); overflow-y: auto; overflow-x: hidden;">
+    <div id="grid-scroll-container">
       <div class="sticky-toolbar">
-        <div class="d-flex justify-content-between align-items-center gap-2">
-          <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-outline-light btn-sm" id="sort-name-header">Sort by name <span id="sort-arrow">▲</span></button>
-            <input type="search" class="form-control form-control-sm" id="search-input" placeholder="Search connections..." style="width: 220px;" />
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            <button class="btn btn-outline-light btn-sm text-nowrap" id="sort-name-header" title="Sort by name"><span class="btn-label me-1">Sort by name</span><span id="sort-arrow">▲</span></button>
+            <input type="search" class="form-control form-control-sm" id="search-input" placeholder="Search connections..." />
           </div>
           <div class="d-flex align-items-center gap-2">
-            <button class="btn btn-outline-light btn-sm" id="select-mode-toggle-btn"><i class="bi bi-check2-square me-1"></i>Select</button>
+            <button class="btn btn-outline-light btn-sm" id="select-mode-toggle-btn"><i class="bi bi-check2-square me-1"></i><span class="btn-label">Select</span></button>
             <button class="btn btn-outline-light btn-sm" id="import-export-toggle-btn" title="Import / Export">⋮</button>
             <input type="file" id="import-file-input" accept="application/json" class="d-none" />
-            <button class="btn btn-primary btn-sm" id="add-btn">+ Add connection</button>
+            <button class="btn btn-primary btn-sm text-nowrap" id="add-btn" title="Add connection"><i class="bi bi-plus-lg me-1"></i><span class="btn-label">Add connection</span></button>
           </div>
         </div>
         <div id="tag-chips" class="d-flex flex-wrap gap-2 mt-2 d-none"></div>
@@ -957,6 +1049,14 @@
           <option value="fluent-light">Fluent Light</option>
         </select>
         <div class="form-text">Applies immediately, and is remembered for your account on any device.</div>
+      </div>
+
+      <div class="mb-4">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="favorites-enabled-toggle" />
+          <label class="form-check-label" for="favorites-enabled-toggle">Show favorites</label>
+        </div>
+        <div class="form-text">Shows a star on each connection's preview so you can pin it to the top. Turning this off hides the stars and the pinning; your favorites are kept and come back if you turn it on again.</div>
       </div>
 
       <hr class="mb-4" />
@@ -1460,6 +1560,36 @@ const listTab = document.getElementById('list-tab');
 const sessionsContainer = document.getElementById('sessions-container');
 const sessionControls = document.getElementById('session-controls');
 const activeStatusEl = document.getElementById('active-status');
+
+// The tab bar wraps onto two rows on narrow screens while a session is
+// open, so session panes and the list view size themselves from its real
+// height (--tabbar-h) rather than a hard-coded 42px.
+const tabBarEl = document.getElementById('tab-bar');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--tabbar-h', `${tabBarEl.offsetHeight}px`);
+}).observe(tabBarEl);
+
+// Phone/tablet on-screen keyboards cover the bottom of the page without
+// resizing it (iOS always, Android by default). Shrinking the session
+// pane by that amount keeps the area you're typing into visible.
+// softKeyboardOpen tells the resize logic to only re-fit the picture while
+// the keyboard is up, not renegotiate the remote resolution every time
+// the keyboard pops up or down.
+let softKeyboardOpen = false;
+if (window.visualViewport) {
+  const updateKeyboardInset = () => {
+    const vv = window.visualViewport;
+    const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    softKeyboardOpen = inset > 80; // ignore small toolbar show/hide jitter
+    document.documentElement.style.setProperty('--kb-inset', `${softKeyboardOpen ? inset : 0}px`);
+  };
+  window.visualViewport.addEventListener('resize', updateKeyboardInset);
+  window.visualViewport.addEventListener('scroll', updateKeyboardInset);
+}
+
+// iPhone Safari can't fullscreen a page element at all - hide the button
+// rather than offer one that does nothing.
+if (!document.fullscreenEnabled) document.getElementById('fullscreen-btn').classList.add('d-none');
 const sharedBackBtn = document.getElementById('shared-back-btn');
 const sharedDisconnectBtn = document.getElementById('shared-disconnect-btn');
 
@@ -1525,10 +1655,14 @@ function renderConnections() {
     );
   });
 
+  // Favorites always stay pinned at the top, whichever way the name sort
+  // runs - unless this user has turned favorites off in Settings.
   const sorted = [...filtered].sort((a, b) =>
-    sortAscending ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)
+    (favoritesEnabled ? Boolean(b.favorite) - Boolean(a.favorite) : 0) ||
+    (sortAscending ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name))
   );
 
+  favoriteResortPending = false;
   rowsEl.innerHTML = '';
   renderTagChips();
 
@@ -1563,6 +1697,7 @@ function renderConnections() {
           <div class="select-checkbox-wrap">
             <input type="checkbox" class="form-check-input" data-select-checkbox="${c.id}" ${selectedConnectionIds.has(c.id) ? 'checked' : ''} style="width: 1.2rem; height: 1.2rem;" />
           </div>
+          ${favoritesEnabled ? `<button type="button" class="favorite-star ${c.favorite ? 'is-favorite' : ''}" data-favorite-toggle="${c.id}" title="${c.favorite ? 'Remove from favorites' : 'Add to favorites'}"><i class="bi ${c.favorite ? 'bi-star-fill' : 'bi-star'}"></i></button>` : ''}
           <img src="/api/connections/${c.id}/thumbnail?t=${Date.now()}" data-thumbnail-img />
           <div class="thumbnail-placeholder">${c.icon || '🖥️'}</div>
         </div>
@@ -2065,6 +2200,52 @@ rowsEl.addEventListener('error', (e) => {
   }
 }, true);
 
+// Flips the star in place right away, then saves; rolls back if the save
+// fails. The grid is NOT re-sorted on click - pinning the card to the top
+// immediately would slide a different card under the mouse, so a second
+// click would hit the wrong star. The re-sort waits until the mouse leaves
+// the grid (or anything else re-renders it - filter, search, sort).
+const favoriteSavesInFlight = new Set();
+let favoriteResortPending = false;
+
+function updateFavoriteStar(conn) {
+  const btn = rowsEl.querySelector(`[data-favorite-toggle="${conn.id}"]`);
+  if (!btn) return;
+  btn.classList.toggle('is-favorite', Boolean(conn.favorite));
+  btn.title = conn.favorite ? 'Remove from favorites' : 'Add to favorites';
+  btn.querySelector('i').className = `bi ${conn.favorite ? 'bi-star-fill' : 'bi-star'}`;
+}
+
+async function toggleFavorite(id) {
+  const conn = currentConns.find((c) => String(c.id) === String(id));
+  // Ignore extra clicks on the same star until its save finishes, so two
+  // saves for one card can't land out of order.
+  if (!conn || favoriteSavesInFlight.has(conn.id)) return;
+  favoriteSavesInFlight.add(conn.id);
+  const previous = Boolean(conn.favorite);
+  conn.favorite = !previous;
+  updateFavoriteStar(conn);
+  favoriteResortPending = true;
+  try {
+    const res = await fetch(`/api/connections/${id}/favorite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ favorite: conn.favorite }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (err) {
+    console.warn('Failed to save favorite', err);
+    conn.favorite = previous;
+    updateFavoriteStar(conn);
+  } finally {
+    favoriteSavesInFlight.delete(conn.id);
+  }
+}
+
+rowsEl.addEventListener('mouseleave', () => {
+  if (favoriteResortPending) renderConnections();
+});
+
 // Shared by the grid's click handler and the command palette - opens a
 // connection the same way regardless of where the request came from:
 // straight in if credentials are already available, or via the one-time
@@ -2079,6 +2260,11 @@ function connectToConnection(id, name) {
 }
 
 rowsEl.addEventListener('click', async (e) => {
+  const favoriteBtn = e.target.closest('[data-favorite-toggle]');
+  if (favoriteBtn) {
+    toggleFavorite(favoriteBtn.getAttribute('data-favorite-toggle'));
+    return;
+  }
   const connectId = e.target.getAttribute('data-connect');
   const dropdownToggleId = e.target.getAttribute('data-dropdown-toggle');
   const reachabilityId = e.target.getAttribute('data-reachability-id');
@@ -2882,6 +3068,7 @@ function updateStatusDisplay(key) {
   const session = sessions.get(key);
   if (!session) return;
   activeStatusEl.textContent = session.statusText || '';
+  activeStatusEl.title = session.statusText || '';
   if (session.state === 3) {
     activeStatusEl.style.color = 'var(--bs-success)';
   } else if (session.state === 'error') {
@@ -2971,6 +3158,10 @@ function showView(key) {
   // sessions currently split) backs out of split view first, rather than
   // trying to fold that into the single/split display logic below.
   clearSplitView();
+  // Close the phone keyboard + special-keys row when switching away, so it
+  // doesn't stay open over the connection list or carry a held Ctrl/Alt
+  // over to a different session.
+  if (mobileKeysVisible) setMobileKeysVisible(false);
 
   activeKey = key;
 
@@ -3014,18 +3205,26 @@ function showView(key) {
 }
 
 let resizeDebounceTimer = null;
-window.addEventListener('resize', () => {
-  const keysToResize = splitKeys || [activeKey];
-  const sessionsToResize = keysToResize.map((k) => sessions.get(k)).filter(Boolean);
-  if (!sessionsToResize.length) return;
-  // Rescale immediately so it doesn't look broken while dragging the window.
-  sessionsToResize.forEach((s) => fitSessionDisplay(s));
-  // Debounce the actual server-side resolution change request - sending it
-  // on every single resize event while dragging would be excessive and
-  // could cause flicker/lag on the RDP side.
-  clearTimeout(resizeDebounceTimer);
-  resizeDebounceTimer = setTimeout(() => sessionsToResize.forEach((s) => requestResize(s)), 400);
-});
+
+// Called whenever a session's display area changes size for ANY reason -
+// window resize, phone rotation, split view on/off, the tab bar wrapping,
+// the on-screen keyboard - via a ResizeObserver on that display area
+// (see startSession). Previously only window 'resize' was handled, which
+// missed every in-page layout change.
+function onDisplayAreaResize(session) {
+  // Rescale immediately so it doesn't look broken mid-resize.
+  fitSessionDisplay(session);
+  // While the on-screen keyboard is up, only re-fit; don't change the
+  // remote resolution each time the keyboard opens or closes.
+  if (softKeyboardOpen || mobileKeysVisible) {
+    clearTimeout(session.resizeTimer);
+    return;
+  }
+  // Debounced per session - sending a resolution change on every frame
+  // of a drag would be excessive and cause flicker/lag on the RDP side.
+  clearTimeout(session.resizeTimer);
+  session.resizeTimer = setTimeout(() => requestResize(session), 400);
+}
 
 document.getElementById('exit-split-btn').addEventListener('click', () => showView(activeKey));
 listTab.addEventListener('click', () => showView('list'));
@@ -3062,6 +3261,8 @@ function closeSession(key) {
   }
   const wasInSplit = splitKeys && splitKeys.includes(key);
   const otherSplitKey = wasInSplit ? splitKeys.find((k) => k !== key) : null;
+  if (session.resizeObserver) session.resizeObserver.disconnect();
+  clearTimeout(session.resizeTimer);
   session.paneEl.remove();
   session.tabEl.remove();
   sessions.delete(key);
@@ -3419,6 +3620,198 @@ document.addEventListener('keydown', (e) => {
   }
 }, true);
 
+// --- Touch input (phones/tablets) ---
+// Two ways to drive the remote mouse with a finger, switchable from the
+// session toolbar and remembered per device:
+//  - 'touchscreen' (default): finger is the mouse. Tap = click, long-press
+//    = right-click, tap-then-drag = drag, two fingers = scroll.
+//  - 'touchpad': drag a cursor like a laptop touchpad. Tap = click,
+//    two-finger tap = right-click, two-finger drag = scroll.
+const isTouchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+let touchMode = 'touchscreen';
+try { if (localStorage.getItem('touchMode') === 'touchpad') touchMode = 'touchpad'; } catch (err) { /* storage unavailable */ }
+
+const touchModeBtn = document.getElementById('touch-mode-btn');
+function renderTouchModeBtn() {
+  const pad = touchMode === 'touchpad';
+  touchModeBtn.querySelector('i').className = `bi ${pad ? 'bi-mouse2' : 'bi-hand-index'} me-1`;
+  touchModeBtn.querySelector('.btn-label').textContent = pad ? 'Trackpad mode' : 'Tap mode';
+  touchModeBtn.title = pad
+    ? 'Trackpad mode: drag to move the cursor, tap to click. Tap to switch to tap mode.'
+    : 'Tap mode: tap where you want to click, long-press to right-click. Tap to switch to trackpad mode.';
+}
+touchModeBtn.addEventListener('click', () => {
+  touchMode = touchMode === 'touchpad' ? 'touchscreen' : 'touchpad';
+  try { localStorage.setItem('touchMode', touchMode); } catch (err) { /* storage unavailable */ }
+  renderTouchModeBtn();
+});
+if (isTouchDevice) {
+  document.querySelectorAll('.touch-only').forEach((el) => el.classList.remove('d-none'));
+  renderTouchModeBtn();
+}
+
+function attachTouchInput(client, displayElement) {
+  const send = (state) => client.sendMouseState(state, true);
+  // Both are attached; only the one matching the current mode forwards
+  // anything, so switching modes takes effect immediately mid-session.
+  const touchscreen = new Guacamole.Mouse.Touchscreen(displayElement);
+  touchscreen.onEach(['mousedown', 'mousemove', 'mouseup'], (e) => {
+    if (touchMode === 'touchscreen') send(e.state);
+  });
+  const touchpad = new Guacamole.Mouse.Touchpad(displayElement);
+  touchpad.onEach(['mousedown', 'mousemove', 'mouseup'], (e) => {
+    if (touchMode === 'touchpad') send(e.state);
+  });
+
+  // Guacamole's Touchscreen has no two-finger scroll of its own - added
+  // here. Fingers moving up scrolls the content down, like a phone.
+  const SCROLL_STEP = 30; // CSS pixels of finger travel per wheel notch
+  let lastY = null;
+  let scrollAccum = 0;
+  const midpoint = (e) => {
+    const [a, b] = e.touches;
+    return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+  };
+  displayElement.addEventListener('touchstart', (e) => {
+    if (touchMode !== 'touchscreen' || e.touches.length !== 2) return;
+    e.preventDefault();
+    lastY = midpoint(e).y;
+    scrollAccum = 0;
+  });
+  displayElement.addEventListener('touchmove', (e) => {
+    if (touchMode !== 'touchscreen' || e.touches.length !== 2 || lastY === null) return;
+    e.preventDefault();
+    const mid = midpoint(e);
+    scrollAccum += mid.y - lastY;
+    lastY = mid.y;
+    const pos = Guacamole.Position.fromClientPosition(displayElement, mid.x, mid.y);
+    while (Math.abs(scrollAccum) >= SCROLL_STEP) {
+      const down = scrollAccum < 0;
+      scrollAccum += down ? SCROLL_STEP : -SCROLL_STEP;
+      send(new Guacamole.Mouse.State({ x: pos.x, y: pos.y, left: false, middle: false, right: false, up: !down, down }));
+      send(new Guacamole.Mouse.State({ x: pos.x, y: pos.y, left: false, middle: false, right: false, up: false, down: false }));
+    }
+  });
+  displayElement.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) lastY = null;
+  });
+}
+
+// --- On-screen keyboard (phones/tablets) ---
+// The Keyboard button focuses a hidden text box, which is what makes the
+// phone's own keyboard appear; Guacamole's shared document-level keyboard
+// listener already types whatever lands in it. Two gaps are filled here:
+// Android keyboards report Backspace/Enter only as text edits (not key
+// presses) so those are translated by hand, and a row of keys phones
+// don't have (Esc, Tab, Ctrl, Alt, Win, arrows...) sits under the session.
+const KEYSYM = {
+  BackSpace: 0xff08, Tab: 0xff09, Return: 0xff0d, Escape: 0xff1b, Delete: 0xffff,
+  Home: 0xff50, Left: 0xff51, Up: 0xff52, Right: 0xff53, Down: 0xff54, End: 0xff57,
+  Control_L: 0xffe3, Alt_L: 0xffe9, Super_L: 0xffeb,
+};
+const MODIFIER_KEYSYMS = new Set([0xffe1, 0xffe2, 0xffe3, 0xffe4, 0xffe5, 0xffe6, 0xffe7, 0xffe8, 0xffe9, 0xffea, 0xffeb, 0xffec, 0xffed, 0xffee]);
+const MOBILE_KEYS_HTML = `<div class="mobile-keys">
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Escape">Esc</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Tab">Tab</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-modifier="Control_L">Ctrl</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-modifier="Alt_L">Alt</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-modifier="Super_L" title="Windows key"><i class="bi bi-windows"></i></button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Left" title="Left"><i class="bi bi-arrow-left"></i></button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Up" title="Up"><i class="bi bi-arrow-up"></i></button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Down" title="Down"><i class="bi bi-arrow-down"></i></button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Right" title="Right"><i class="bi bi-arrow-right"></i></button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Home">Home</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="End">End</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-keysym="Delete">Del</button>
+  <button type="button" class="btn btn-outline-light btn-sm" data-hide-keyboard title="Hide keyboard"><i class="bi bi-chevron-down"></i></button>
+</div>`;
+
+const mobileKeyboardInput = document.getElementById('mobile-keyboard-input');
+const keyboardBtn = document.getElementById('keyboard-btn');
+// A few characters always sit in the hidden box so Android keyboards have
+// something to delete - with an empty box they send no Backspace at all.
+const MOBILE_INPUT_SENTINEL = '        ';
+let mobileKeysVisible = false;
+const stickyModifiers = new Set();
+
+function activeClient() {
+  const session = sessions.get(activeKey);
+  return session && session.client;
+}
+
+function tapKey(keysym) {
+  const client = activeClient();
+  if (!client) return;
+  client.sendKeyEvent(1, keysym);
+  client.sendKeyEvent(0, keysym);
+  releaseStickyModifiers();
+}
+
+function releaseStickyModifiers() {
+  if (!stickyModifiers.size) return;
+  const client = activeClient();
+  stickyModifiers.forEach((keysym) => { if (client) client.sendKeyEvent(0, keysym); });
+  stickyModifiers.clear();
+  document.querySelectorAll('.mobile-keys [data-modifier].active').forEach((b) => b.classList.remove('active'));
+}
+
+function resetMobileInput() {
+  mobileKeyboardInput.value = MOBILE_INPUT_SENTINEL;
+  mobileKeyboardInput.setSelectionRange(MOBILE_INPUT_SENTINEL.length, MOBILE_INPUT_SENTINEL.length);
+}
+
+function setMobileKeysVisible(visible) {
+  mobileKeysVisible = visible;
+  sessionsContainer.classList.toggle('mobile-keys-on', visible);
+  keyboardBtn.classList.toggle('active', visible);
+  if (visible) {
+    resetMobileInput();
+    mobileKeyboardInput.focus({ preventScroll: true });
+  } else {
+    releaseStickyModifiers();
+    mobileKeyboardInput.blur();
+  }
+}
+
+keyboardBtn.addEventListener('click', () => setMobileKeysVisible(!mobileKeysVisible));
+
+// pointerdown + preventDefault keeps focus in the hidden box, so tapping a
+// special key doesn't dismiss the phone keyboard.
+sessionsContainer.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('.mobile-keys .btn');
+  if (!btn) return;
+  e.preventDefault();
+  if (btn.hasAttribute('data-hide-keyboard')) {
+    setMobileKeysVisible(false);
+    return;
+  }
+  const modifier = btn.getAttribute('data-modifier');
+  if (modifier) {
+    const keysym = KEYSYM[modifier];
+    const client = activeClient();
+    if (stickyModifiers.has(keysym)) {
+      stickyModifiers.delete(keysym);
+      if (client) client.sendKeyEvent(0, keysym);
+    } else {
+      stickyModifiers.add(keysym);
+      if (client) client.sendKeyEvent(1, keysym);
+    }
+    document.querySelectorAll(`.mobile-keys [data-modifier="${modifier}"]`).forEach((b) => b.classList.toggle('active', stickyModifiers.has(keysym)));
+    return;
+  }
+  tapKey(KEYSYM[btn.getAttribute('data-keysym')]);
+});
+
+mobileKeyboardInput.addEventListener('input', (e) => {
+  // Only fires for edits a real key press didn't already handle - when
+  // the keyboard reports Backspace/Enter properly, Guacamole sends and
+  // cancels them before any text edit happens.
+  if (e.inputType === 'deleteContentBackward') tapKey(KEYSYM.BackSpace);
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') tapKey(KEYSYM.Return);
+  if (!e.isComposing) setTimeout(resetMobileInput, 0);
+});
+mobileKeyboardInput.addEventListener('compositionend', () => setTimeout(resetMobileInput, 0));
+
 const sharedKeyboard = new Guacamole.Keyboard(document);
 
 function enableKeyboardForwarding(session) {
@@ -3427,6 +3820,9 @@ function enableKeyboardForwarding(session) {
   };
   sharedKeyboard.onkeyup = (keysym) => {
     if (session.client) session.client.sendKeyEvent(0, keysym);
+    // A Ctrl/Alt/Win latched on the phone's special-keys row applies to
+    // the next real key only (e.g. Ctrl then "c"), then lets go.
+    if (!MODIFIER_KEYSYMS.has(keysym)) releaseStickyModifiers();
   };
 }
 
@@ -3563,7 +3959,7 @@ async function openOrFocusSession(id, name, adHocCredentials) {
 
   const paneEl = document.createElement('div');
   paneEl.className = 'session-pane';
-  paneEl.innerHTML = `<div class="display-area"></div>`;
+  paneEl.innerHTML = `<div class="display-area"></div>${MOBILE_KEYS_HTML}`;
   sessionsContainer.appendChild(paneEl);
 
   // Dropping a dragged tab onto this pane splits the screen between the
@@ -3599,6 +3995,12 @@ async function openOrFocusSession(id, name, adHocCredentials) {
   const displayArea = paneEl.querySelector('.display-area');
 
   sessions.set(key, { name, protocol, client: null, paneEl, tabEl, displayArea, state: 1, statusText: 'Connecting…' });
+  const resizeObserver = new ResizeObserver(() => {
+    const session = sessions.get(key);
+    if (session) onDisplayAreaResize(session);
+  });
+  resizeObserver.observe(displayArea);
+  sessions.get(key).resizeObserver = resizeObserver;
 
   // Switch to it now (while connecting) so the pane is laid out and its
   // real size can be measured before we request a matching RDP resolution.
@@ -3742,10 +4144,15 @@ async function openOrFocusSession(id, name, adHocCredentials) {
     // display element, which only receives real events while visible.
     const displayElement = client.getDisplay().getElement();
     const mouse = new Guacamole.Mouse(displayElement);
-    const handleMouse = (mouseState) => client.sendMouseState(mouseState);
+    // true = convert from on-screen pixels to remote pixels. Without it,
+    // clicks land in the wrong place whenever the desktop is scaled to fit
+    // (always the case on phones/tablets, and on desktop until the remote
+    // resolution catches up after a resize).
+    const handleMouse = (mouseState) => client.sendMouseState(mouseState, true);
     mouse.onmousedown = handleMouse;
     mouse.onmouseup = handleMouse;
     mouse.onmousemove = handleMouse;
+    attachTouchInput(client, displayElement);
 
     displayElement.tabIndex = 0;
     if (activeKey === key) clipboardSink.focus();
@@ -4296,6 +4703,7 @@ let currentUserRole = 'user';
 let currentUserPermissions = {};
 let currentUserIsSSO = false;
 let currentIdleTimeoutMinutes = 60;
+let favoritesEnabled = true;
 
 // Applies a theme immediately and caches it locally so the anti-flash
 // inline script at the top of the page can use it on the very next load,
@@ -4342,6 +4750,7 @@ async function checkAuth() {
   currentUserPermissions = data.permissions || {};
   currentUserIsSSO = Boolean(data.isSSO);
   if (Number.isFinite(data.idleTimeoutMinutes)) currentIdleTimeoutMinutes = data.idleTimeoutMinutes;
+  favoritesEnabled = data.favoritesEnabled !== false;
   // Reconciles with the account's actual saved theme, in case it differs
   // from what the anti-flash script applied from the local cache (e.g.
   // changed on another device) - applyTheme re-caches it locally too, so
@@ -4445,6 +4854,7 @@ document.getElementById('settings-btn').addEventListener('click', async () => {
   document.getElementById('theme-select').value = document.documentElement.getAttribute('data-theme') || 'dark';
   document.getElementById('idle-timeout-minutes').value = currentIdleTimeoutMinutes;
   document.getElementById('idle-timeout-status').textContent = '';
+  document.getElementById('favorites-enabled-toggle').checked = favoritesEnabled;
   const data = await loadUserDefaults();
   const clearPasswordWrap = document.getElementById('settings-clear-password-wrap');
   document.getElementById('settings-clear-password').checked = false;
@@ -4478,6 +4888,26 @@ document.getElementById('theme-select').addEventListener('change', async (e) => 
     });
   } catch (err) {
     console.warn('Failed to save theme preference', err);
+  }
+});
+
+// Same apply-and-save-immediately pattern as the theme picker above.
+document.getElementById('favorites-enabled-toggle').addEventListener('change', async (e) => {
+  const enabled = e.target.checked;
+  favoritesEnabled = enabled;
+  renderConnections();
+  try {
+    const res = await fetch('/api/auth/favorites-enabled', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  } catch (err) {
+    console.warn('Failed to save favorites setting', err);
+    favoritesEnabled = !enabled;
+    e.target.checked = !enabled;
+    renderConnections();
   }
 });
 

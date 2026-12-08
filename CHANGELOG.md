@@ -7,6 +7,97 @@ follows [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`):
 - **MINOR** - new features, backward-compatible
 - **PATCH** - bug fixes, backward-compatible
 
+## [1.27.0] - 2026-12-08
+
+### Added
+- Phone and tablet support, including full remote control by touch.
+  - Touch input in sessions with two modes, switched from a new toolbar
+    button and remembered per device. **Tap mode** (default): tap = click,
+    long-press = right-click, tap-then-drag = drag, two fingers = scroll.
+    **Trackpad mode**: drag to move the cursor like a laptop touchpad,
+    tap = click, two-finger tap = right-click, two-finger drag = scroll.
+  - Keyboard button that brings up the phone/tablet keyboard, plus a row
+    of keys phones don't have under the session: Esc, Tab, Ctrl, Alt,
+    Windows (latch for the next key, e.g. Ctrl then C), arrows, Home, End,
+    Del. Android keyboards' Backspace and Enter, which arrive only as text
+    edits rather than key presses, are translated so they reach the
+    remote machine. The session area shrinks above the on-screen keyboard
+    so you can see what you're typing into, without changing the remote
+    resolution each time the keyboard opens or closes.
+  - Keyboard and touch-mode buttons only appear on touch devices.
+
+### Changed
+- Responsive layout for phones, tablets, and odd window sizes:
+  - Proper mobile viewport (the page previously rendered as a shrunken
+    desktop page on phones).
+  - Page height follows the real visible height (dvh), so mobile browser
+    toolbars don't cut off content; the list view and sessions size
+    themselves from the tab bar's actual height.
+  - Header, toolbar and session-control buttons collapse to icons as
+    space runs out (labels remain as tooltips); every button has an icon.
+  - On narrow screens the session controls move to a second row under the
+    tabs, the status becomes a colored dot, and split view stacks top and
+    bottom instead of side by side.
+  - Dialogs become full-screen sheets on phones.
+  - Larger, finger-sized buttons, tabs, stars and menu items on touch
+    screens; no hover-lift effect on touch screens.
+  - Fullscreen button hidden where the browser can't fullscreen an
+    element (iPhone Safari).
+- The remote desktop now re-fits and renegotiates its resolution whenever
+  its own area changes size (window resize, phone/tablet rotation, split
+  view, the tab bar wrapping), via a ResizeObserver on each session.
+  Previously only browser-window resizes were caught.
+
+### Fixed
+- Mouse clicks landed in the wrong place whenever the remote desktop was
+  scaled to fit (any time the server's resolution didn't match the
+  window exactly, e.g. a server that ignores resize requests). Mouse and
+  touch positions are now converted from on-screen to remote pixels.
+
+## [1.26.1] - 2026-12-08
+
+### Fixed
+- Favorite stars drew on top of the sticky search/sort toolbar when
+  scrolling the connection grid. The star shared the toolbar's
+  z-index (2) and won the tie by coming later in the page; it now sits
+  at z-index 1, still above the preview screenshot but under the toolbar.
+
+## [1.26.0] - 2026-12-08
+
+### Added
+- "Show favorites" switch in Settings, per user and on by default. Turning
+  it off hides the star on every connection card and stops favorites
+  from being pinned to the top (the grid goes back to plain name sort).
+  Saved favorites are kept, so turning it back on restores them as they
+  were. Applies immediately and is remembered for the account on any
+  device, like the theme picker. Stored as `favorites_enabled` on the
+  user record (missing = on, so existing accounts see no change) and
+  saved via the new `POST /api/auth/favorites-enabled` endpoint;
+  exposed to the page as `favoritesEnabled` on `/api/auth/me`.
+
+## [1.25.1] - 2026-12-08
+
+### Fixed
+- Favorites star sometimes toggled the wrong connection, or seemed to
+  need several clicks. Clicking a star re-sorted the grid instantly, so
+  the card jumped to the top and a different card slid under the mouse;
+  the next click then hit that card's star instead. The star now flips
+  in place and the grid only re-sorts once the mouse leaves it (or when
+  a filter, search, or sort re-renders it anyway). Extra clicks on a
+  star while its save is still in flight are ignored, so two saves for
+  the same card can't land out of order.
+
+## [1.25.0] - 2026-12-08
+
+### Added
+- Favorites - a star in the top-right corner of each connection's
+  preview screenshot. Hollow when off, filled gold when on. Favorited
+  connections are pinned to the top of the grid regardless of A-Z/Z-A
+  sort order (search and tag filters still apply). Saved server-side as
+  a `favorite` flag on the connection via the new
+  `POST /api/connections/:id/favorite` endpoint, so it follows you
+  across browsers and devices. Not included in export/import.
+
 ## [1.24.0] - 2026-09-17
 
 ### Added

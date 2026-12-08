@@ -13,6 +13,8 @@ const {
   setUserTheme,
   getIdleTimeoutMinutes,
   setIdleTimeoutMinutes,
+  getFavoritesEnabled,
+  setFavoritesEnabled,
   isAdmin,
   getUserRole,
   isTotpEnabled,
@@ -323,6 +325,7 @@ router.get('/me', (req, res) => {
       isSSO: Boolean(user && user.sso_subject),
       theme: getUserTheme(req.session.userId),
       idleTimeoutMinutes: getIdleTimeoutMinutes(req.session.userId),
+      favoritesEnabled: getFavoritesEnabled(req.session.userId),
     });
   }
   res.json({ authenticated: false });
@@ -340,6 +343,21 @@ router.post('/theme', (req, res) => {
       return res.status(400).json({ error: 'Invalid theme' });
     }
     res.status(500).json({ error: 'Failed to save theme' });
+  }
+});
+
+router.post('/favorites-enabled', (req, res) => {
+  if (!req.session || !req.session.userId) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  if (typeof (req.body && req.body.enabled) !== 'boolean') {
+    return res.status(400).json({ error: 'enabled must be true or false' });
+  }
+  try {
+    setFavoritesEnabled(req.session.userId, req.body.enabled);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save favorites setting' });
   }
 });
 
